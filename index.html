@@ -1,1 +1,94 @@
 
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#17365d">
+  <meta name="description" content="Offline electronic waste inventory">
+  <title>E-Waste Inventory</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <header>
+    <h1>E-Waste Inventory</h1>
+    <p>Offline equipment inventory</p>
+    <span id="connection">Checking connection...</span>
+  </header>
+
+  <main>
+    <section class="panel">
+      <h2>Add Equipment</h2>
+
+      <form id="inventoryForm">
+        <label for="category">Equipment category *</label>
+        <select id="category" required>
+          <option value="">Select category</option>
+          <option>Desktop Computer</option>
+          <option>Laptop</option>
+          <option>Monitor</option>
+          <option>Printer</option>
+          <option>Networking Equipment</option>
+          <option>UPS / Battery</option>
+          <option>Other Electronic Equipment</option>
+        </select>
+
+        <label for="manufacturer">Manufacturer</label>
+        <input id="manufacturer" placeholder="e.g. Dell, HP, Lenovo">
+
+        <label for="model">Model number</label>
+        <input id="model" placeholder="Enter model number">
+
+        <label for="serial">Serial number</label>
+        <input id="serial" placeholder="Enter serial number">
+
+        <label for="condition">Physical condition *</label>
+        <select id="condition" required>
+          <option value="">Select condition</option>
+          <option>Good</option>
+          <option>Damaged</option>
+          <option>Broken</option>
+          <option>Not tested</option>
+        </select>
+
+        <label for="working">Working status</label>
+        <select id="working">
+          <option>Not tested</option>
+          <option>Working</option>
+          <option>Not working</option>
+          <option>Partially working</option>
+        </select>
+
+        <label for="location">Physical location</label>
+        <input id="location" placeholder="e.g. Yard section A">
+
+        <label for="remarks">Remarks</label>
+        <textarea id="remarks" rows="3"></textarea>
+
+        <button type="submit">Save Equipment</button>
+      </form>
+    </section>
+
+    <section class="panel">
+      <h2>Inventory Records</h2>
+      <p id="recordCount">0 records saved</p>
+      <div class="actions">
+        <button type="button" id="csvButton">Export Excel-compatible CSV</button>
+        <button type="button" id="jsonButton" class="secondary">
+          Export JSON Backup
+        </button>
+      </div>
+      <div id="records"></div>
+    </section>
+  </main>
+
+  <footer>
+    Inventory records are stored locally on this device.
+    Export a backup before clearing browser data.
+  </footer>
+
+  <script src="./app.js"></script>
+</body>
+</html>
