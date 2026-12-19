@@ -2,6 +2,8 @@ const DB_NAME = "EWasteInventoryDB";
 const STORE_NAME = "equipment";
 
 let database;
+let scanner = null;
+let scannerRunning = false;
 
 function openDatabase() {
   return new Promise((resolve, reject) => {
@@ -78,6 +80,7 @@ async function displayRecords() {
   container.innerHTML = records.map(record => `
     <div class="record">
       <h3>${escapeHTML(record.category)}</h3>
+      <p><b>Barcode / QR:</b> ${escapeHTML(record.barcode)}</p>
       <p><b>Manufacturer:</b> ${escapeHTML(record.manufacturer)}</p>
       <p><b>Model:</b> ${escapeHTML(record.model)}</p>
       <p><b>Serial:</b> ${escapeHTML(record.serial)}</p>
@@ -104,11 +107,13 @@ async function displayRecords() {
   });
 }
 
+// Save inventory form
 document.getElementById("inventoryForm").addEventListener("submit", async event => {
   event.preventDefault();
 
   const record = {
     category: document.getElementById("category").value,
+    barcode: document.getElementById("barcode").value.trim(),
     manufacturer: document.getElementById("manufacturer").value.trim(),
     model: document.getElementById("model").value.trim(),
     serial: document.getElementById("serial").value.trim(),
@@ -129,6 +134,92 @@ document.getElementById("inventoryForm").addEventListener("submit", async event 
   }
 });
 
+// Barcode and QR scanner
+async function startScanner() {
+  const container = document.getElementById("scannerContainer");
+
+  if (!window.Html5Qrcode) {
+    alert("Scanner library could not load. Check your internet connection.");
+    return;
+  }
+
+  if (scannerRunning) return;
+
+  container.style.display = "block";
+
+  const formats = [
+    Html5QrcodeSupportedFormats.QR_CODE,
+    Html5QrcodeSupportedFormats.EAN_13,
+    Html5QrcodeSupportedFormats.EAN_8,
+    Html5QrcodeSupportedFormats.UPC_A,
+    Html5QrcodeSupportedFormats.UPC_E,
+    Html5QrcodeSupportedFormats.CODE_128,
+    Html5QrcodeSupportedFormats.CODE_39,
+    Html5QrcodeSupportedFormats.ITF,
+    Html5QrcodeSupportedFormats.DATA_MATRIX
+  ];
+
+  scanner = new Html5Qrcode("reader", {
+    formatsToSupport: formats,
+    verbose: false
+  });
+
+  const config = {
+    fps: 10,
+    qrbox: { width: 250, height: 150 },
+    aspectRatio: 1.5
+  };
+
+  try {
+    await scanner.start(
+      { facingMode: "environment" },
+      config,
+      async decodedText => {
+        document.getElementById("barcode").value = decodedText;
+        await stopScanner();
+        alert("Code scanned successfully. Review the equipment details and save the record.");
+      },
+      () => {
+        // No code detected in this frame. Continue scanning.
+      }
+    );
+
+    scannerRunning = true;
+
+  } catch (error) {
+    container.style.display = "none";
+    scanner = null;
+    alert("Unable to start camera. Allow camera permission and try again. " + error);
+  }
+}
+
+async function stopScanner() {
+  if (scanner && scannerRunning) {
+    try {
+      await scanner.stop();
+    } catch (error) {
+      console.warn("Scanner stop:", error);
+    }
+  }
+
+  if (scanner) {
+    try {
+      await scanner.clear();
+    } catch (error) {
+      console.warn("Scanner clear:", error);
+    }
+  }
+
+  scanner = null;
+  scannerRunning = false;
+
+  document.getElementById("scannerContainer").style.display = "none";
+}
+
+document.getElementById("startScanner").addEventListener("click", startScanner);
+document.getElementById("stopScanner").addEventListener("click", stopScanner);
+
+// File download utility
 function downloadFile(content, filename, mimeType) {
   const blob = new Blob([content], { type: mimeType });
   const url = URL.createObjectURL(blob);
@@ -141,6 +232,7 @@ function downloadFile(content, filename, mimeType) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+// Export CSV for Excel
 document.getElementById("csvButton").addEventListener("click", async () => {
   const records = await getAllRecords();
 
@@ -150,8 +242,8 @@ document.getElementById("csvButton").addEventListener("click", async () => {
   }
 
   const columns = [
-    "id", "category", "manufacturer", "model", "serial",
-    "condition", "working", "location", "remarks", "date"
+    "id", "category", "barcode", "manufacturer", "model",
+    "serial", "condition", "working", "location", "remarks", "date"
   ];
 
   const quote = value =>
@@ -171,6 +263,7 @@ document.getElementById("csvButton").addEventListener("click", async () => {
   );
 });
 
+// Export JSON backup
 document.getElementById("jsonButton").addEventListener("click", async () => {
   const records = await getAllRecords();
 
