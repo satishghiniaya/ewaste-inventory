@@ -35,8 +35,24 @@
           <option>Other Electronic Equipment</option>
         </select>
 
-        <label for="manufacturer">Manufacturer</label>
-        <input id="manufacturer" placeholder="e.g. Dell, HP, Lenovo">
+<label for="barcode">Barcode / QR Code</label>
+
+<div class="scan-row">
+  <input id="barcode" placeholder="Scan or enter barcode">
+  <button type="button" id="startScanner" class="scan-button">
+    Scan
+  </button>
+</div>
+
+<div id="scannerContainer" style="display:none">
+  <div id="reader"></div>
+  <button type="button" id="stopScanner" class="secondary">
+    Stop Camera
+  </button>
+</div>
+
+<label for="manufacturer">Manufacturer</label>
+<input id="manufacturer" placeholder="e.g. Dell, HP, Lenovo">
 
         <label for="model">Model number</label>
         <input id="model" placeholder="Enter model number">
@@ -89,6 +105,7 @@
     Export a backup before clearing browser data.
   </footer>
 
-  <script src="./app.js"></script>
+ <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script src="./app.js"></script>
 </body>
 </html>
