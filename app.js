@@ -136,12 +136,17 @@ document.getElementById("inventoryForm").addEventListener("submit", async event 
 
 
 // Barcode and QR scanner
+
+// Barcode and QR scanner
 async function startScanner() {
   const container = document.getElementById("scannerContainer");
   const status = document.getElementById("scannerStatus");
 
-  if (!window.Html5Qrcode) {
-    alert("Scanner library could not load. Check internet connection.");
+  if (!window.Html5Qrcode || !window.Html5QrcodeSupportedFormats) {
+    status.textContent =
+      "Scanner library not loaded. Check internet connection and reload.";
+    container.style.display = "block";
+    console.error("html5-qrcode library is unavailable.");
     return;
   }
 
@@ -149,6 +154,8 @@ async function startScanner() {
 
   container.style.display = "block";
   status.textContent = "Starting camera...";
+
+  let scanHandled = false;
 
   const formats = [
     Html5QrcodeSupportedFormats.QR_CODE,
@@ -165,88 +172,115 @@ async function startScanner() {
     Html5QrcodeSupportedFormats.ITF
   ];
 
-  scanner = new Html5Qrcode("reader", {
+  const currentScanner = new Html5Qrcode("reader", {
     formatsToSupport: formats,
     verbose: false
   });
 
+  scanner = currentScanner;
+  scannerRunning = true;
+
+  // No qrbox restriction: scan the entire camera frame.
   const config = {
     fps: 10,
-    qrbox: { width: 250, height: 150 },
-    aspectRatio: 1.5
+    disableFlip: false
   };
 
   try {
-    await scanner.start(
+    await currentScanner.start(
       { facingMode: "environment" },
       config,
 
       async decodedText => {
+        if (scanHandled) return;
+        scanHandled = true;
+
         const barcodeInput = document.getElementById("barcode");
 
         barcodeInput.value = decodedText;
-        barcodeInput.dispatchEvent(new Event("input", {
-          bubbles: true
-        }));
 
-        status.textContent = "SUCCESS: Code detected - " + decodedText;
+        barcodeInput.dispatchEvent(
+          new Event("input", { bubbles: true })
+        );
 
-        await stopScanner();
+        barcodeInput.dispatchEvent(
+          new Event("change", { bubbles: true })
+        );
 
-        status.textContent = "Scan completed. Code populated in the form.";
+        status.textContent = "Code detected. Stopping camera...";
+
+        await stopScanner(false);
+
+        status.textContent =
+          "SUCCESS: Code scanned and populated in the form.";
+
+        barcodeInput.focus();
       },
 
-      () => {
-        // No barcode detected in this camera frame.
+      errorMessage => {
+        // Normal: most camera frames do not contain a readable code.
       }
     );
 
-    scannerRunning = true;
-    status.textContent =
-      "Camera active. Point it towards a barcode or QR code.";
+    if (!scanHandled && scanner === currentScanner) {
+      status.textContent =
+        "Camera active. Position the complete barcode or QR code inside the camera view.";
+    }
 
   } catch (error) {
-    scanner = null;
-    scannerRunning = false;
-    container.style.display = "none";
+    console.error("Scanner initialization error:", error);
 
-    alert("Camera error: " + error);
+    if (scanner === currentScanner) {
+      scanner = null;
+    }
+
+    scannerRunning = false;
+
+    status.textContent = "Camera failed: " + error;
+
+    try {
+      await currentScanner.clear();
+    } catch (clearError) {
+      console.warn("Scanner cleanup:", clearError);
+    }
   }
 }
 
-async function stopScanner() {
+
+// Stop camera
+async function stopScanner(hideContainer = true) {
   const currentScanner = scanner;
 
-  if (!currentScanner) {
-    scannerRunning = false;
-    document.getElementById("scannerContainer").style.display = "none";
-    return;
-  }
-
   scanner = null;
-
-  try {
-    await currentScanner.stop();
-  } catch (error) {
-    console.warn("Camera stop:", error);
-  }
-
-  try {
-    await currentScanner.clear();
-  } catch (error) {
-    console.warn("Scanner clear:", error);
-  }
-
   scannerRunning = false;
 
-  document.getElementById("scannerContainer").style.display = "none";
+  if (currentScanner) {
+    try {
+      await currentScanner.stop();
+    } catch (error) {
+      console.warn("Camera stop:", error);
+    }
+
+    try {
+      await currentScanner.clear();
+    } catch (error) {
+      console.warn("Scanner clear:", error);
+    }
+  }
+
+  if (hideContainer) {
+    document.getElementById("scannerContainer").style.display = "none";
+  }
 }
 
+
+// Scanner buttons
 document.getElementById("startScanner")
   .addEventListener("click", startScanner);
 
 document.getElementById("stopScanner")
-  .addEventListener("click", stopScanner);
+  .addEventListener("click", () => stopScanner(true));
+
 
 
 // File download utility
