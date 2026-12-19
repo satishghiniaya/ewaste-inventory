@@ -1,0 +1,19 @@
+{
+  "name": "E-Waste Inventory",
+  "short_name": "E-Waste",
+  "description": "Offline electronic waste inventory application",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f3f5f8",
+  "theme_color": "#17365d",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
