@@ -1,4 +1,4 @@
-const CACHE_NAME = "ewaste-inventory-v3";
+const CACHE_NAME = "ewaste-inventory-v4";
 
 const FILES_TO_CACHE = [
   "./",
