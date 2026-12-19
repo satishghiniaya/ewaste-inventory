@@ -134,18 +134,21 @@ document.getElementById("inventoryForm").addEventListener("submit", async event 
   }
 });
 
+
 // Barcode and QR scanner
 async function startScanner() {
   const container = document.getElementById("scannerContainer");
+  const status = document.getElementById("scannerStatus");
 
   if (!window.Html5Qrcode) {
-    alert("Scanner library could not load. Check your internet connection.");
+    alert("Scanner library could not load. Check internet connection.");
     return;
   }
 
   if (scannerRunning) return;
 
   container.style.display = "block";
+  status.textContent = "Starting camera...";
 
   const formats = [
     Html5QrcodeSupportedFormats.QR_CODE,
@@ -155,8 +158,11 @@ async function startScanner() {
     Html5QrcodeSupportedFormats.UPC_E,
     Html5QrcodeSupportedFormats.CODE_128,
     Html5QrcodeSupportedFormats.CODE_39,
-    Html5QrcodeSupportedFormats.ITF,
-    Html5QrcodeSupportedFormats.DATA_MATRIX
+    Html5QrcodeSupportedFormats.CODE_93,
+    Html5QrcodeSupportedFormats.DATA_MATRIX,
+    Html5QrcodeSupportedFormats.PDF_417,
+    Html5QrcodeSupportedFormats.AZTEC,
+    Html5QrcodeSupportedFormats.ITF
   ];
 
   scanner = new Html5Qrcode("reader", {
@@ -174,50 +180,74 @@ async function startScanner() {
     await scanner.start(
       { facingMode: "environment" },
       config,
+
       async decodedText => {
-        document.getElementById("barcode").value = decodedText;
+        const barcodeInput = document.getElementById("barcode");
+
+        barcodeInput.value = decodedText;
+        barcodeInput.dispatchEvent(new Event("input", {
+          bubbles: true
+        }));
+
+        status.textContent = "SUCCESS: Code detected - " + decodedText;
+
         await stopScanner();
-        alert("Code scanned successfully. Review the equipment details and save the record.");
+
+        status.textContent = "Scan completed. Code populated in the form.";
       },
+
       () => {
-        // No code detected in this frame. Continue scanning.
+        // No barcode detected in this camera frame.
       }
     );
 
     scannerRunning = true;
+    status.textContent =
+      "Camera active. Point it towards a barcode or QR code.";
 
   } catch (error) {
-    container.style.display = "none";
     scanner = null;
-    alert("Unable to start camera. Allow camera permission and try again. " + error);
+    scannerRunning = false;
+    container.style.display = "none";
+
+    alert("Camera error: " + error);
   }
 }
 
 async function stopScanner() {
-  if (scanner && scannerRunning) {
-    try {
-      await scanner.stop();
-    } catch (error) {
-      console.warn("Scanner stop:", error);
-    }
-  }
+  const currentScanner = scanner;
 
-  if (scanner) {
-    try {
-      await scanner.clear();
-    } catch (error) {
-      console.warn("Scanner clear:", error);
-    }
+  if (!currentScanner) {
+    scannerRunning = false;
+    document.getElementById("scannerContainer").style.display = "none";
+    return;
   }
 
   scanner = null;
+
+  try {
+    await currentScanner.stop();
+  } catch (error) {
+    console.warn("Camera stop:", error);
+  }
+
+  try {
+    await currentScanner.clear();
+  } catch (error) {
+    console.warn("Scanner clear:", error);
+  }
+
   scannerRunning = false;
 
   document.getElementById("scannerContainer").style.display = "none";
 }
 
-document.getElementById("startScanner").addEventListener("click", startScanner);
-document.getElementById("stopScanner").addEventListener("click", stopScanner);
+document.getElementById("startScanner")
+  .addEventListener("click", startScanner);
+
+document.getElementById("stopScanner")
+  .addEventListener("click", stopScanner);
+
 
 // File download utility
 function downloadFile(content, filename, mimeType) {
